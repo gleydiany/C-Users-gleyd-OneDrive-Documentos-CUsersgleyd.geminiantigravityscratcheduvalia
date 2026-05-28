@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AvaliaEdu - Sistema de Avaliação de Desempenho</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar - Histórico de Avaliações (Oculto na Impressão) -->
+        <aside class="sidebar no-print" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i data-lucide="graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h1>AvaliaEdu</h1>
+                        <span>Educação Pública</span>
+                    </div>
+                </div>
+                <button class="icon-btn close-sidebar-btn" id="closeSidebar" aria-label="Fechar menu">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="section-title">
+                    <i data-lucide="history"></i>
+                    <h2>Avaliações Salvas</h2>
+                </div>
+                
+                <div class="history-list" id="historyList">
+                    <div class="empty-state">
+                        <i data-lucide="clipboard-list"></i>
+                        <p>Nenhuma avaliação salva localmente ainda.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <button class="btn btn-secondary w-full" id="btnImport">
+                    <i data-lucide="upload"></i>
+                    Importar JSON
+                </button>
+                <button class="btn btn-secondary w-full" id="btnExportAll" disabled>
+                    <i data-lucide="download"></i>
+                    Exportar Todas
+                </button>
+                <div class="version">Versão 1.2.0 • Lei nº 198/2019</div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Navbar (Oculto na Impressão) -->
+            <header class="top-bar no-print">
+                <div class="left-controls">
+                    <button class="icon-btn menu-btn" id="openSidebar" aria-label="Abrir menu histórico">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <div class="law-tag">
+                        <i data-lucide="info"></i>
+                        <span>Ref: Art. 46 da Lei nº 198/2019</span>
+                    </div>
+                </div>
+                
+                <div class="theme-and-actions">
+                    <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema escuro/claro">
+                        <i data-lucide="moon" class="dark-icon"></i>
+                        <i data-lucide="sun" class="light-icon"></i>
+                    </button>
+                    
+                    <button class="btn btn-primary" id="btnNewEval">
+                        <i data-lucide="plus"></i>
+                        Nova Avaliação
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stepper Container (Oculto na Impressão durante avaliação, visível apenas no final) -->
+            <section class="stepper-section no-print" id="stepperSection">
+                <div class="stepper-progress">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progressFill"></div>
+                    </div>
+                    <div class="step-indicator active" data-step="1">
+                        <div class="step-num">1</div>
+                        <span class="step-label">Identificação</span>
+                    </div>
+                    <div class="step-indicator" data-step="2">
+                        <div class="step-num">2</div>
+                        <span class="step-label">Critérios I</span>
+                    </div>
+                    <div class="step-indicator" data-step="3">
+                        <div class="step-num">3</div>
+                        <span class="step-label">Critérios II</span>
+                    </div>
+                    <div class="step-indicator" data-step="4">
+                        <div class="step-num">4</div>
+                        <span class="step-label">Critérios III</span>
+                    </div>
+                    <div class="step-indicator" data-step="5">
+                        <div class="step-num">5</div>
+                        <span class="step-label">Justificativa</span>
+                    </div>
+                    <div class="step-indicator" data-step="6">
+                        <div class="step-num">6</div>
+                        <span class="step-label">Resultado</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Form Container -->
+            <div class="form-container" id="formContainer">
+                <form id="evalForm" novalidate>
+                    
+                    <!-- PASSO 1: IDENTIFICAÇÃO -->
+                    <div class="form-step active" data-step-content="1">
+                        <div class="step-intro">
+                            <h2>Identificação do Servidor & Avaliador</h2>
+                            <p>Insira as informações básicas do servidor avaliado e os dados de quem está realizando a avaliação.</p>
+                        </div>
+                        
+                        <div class="form-card">
+                            <h3 class="card-title"><i data-lucide="user"></i> Dados do Servidor</h3>
+                            <div class="form-grid">
+                                <div class="input-group">
+                                    <label for="servNome">Nome Completo *</label>
+                                    <input type="text" id="servNome" required placeholder="Nome do servidor da educação">
+                                    <span class="error-msg">Este campo é obrigatório.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label for="servMatricula">Matrícula *</label>
+                                    <input type="text" id="servMatricula" required placeholder="Ex: 12345-6">
+                                    <span class="error-msg">Este campo é obrigatório.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label for="servUnidade">Unidade Escolar *</label>
+                                    <input type="text" id="servUnidade" required placeholder="Nome da escola ou departamento">
+                                    <span class="error-msg">Este campo é obrigatório.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label for="servInep">Código INEP *</label>
+                                    <input type="text" id="servInep" required placeholder="Código de 8 dígitos">
+                                    <span class="error-msg">Este campo é obrigatório.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label for="servAdmissao">Data de Admissão *</label>
+                                    <input type="date" id="servAdmissao" required>
+                                    <span class="error-msg">Insira uma data válida.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label for="servCargo">Cargo / Função *</label>
+                                    <input type="text" id="servCargo" required placeholder="Ex: Professor de Matemática, Auxiliar...">
+                                    <span class="error-msg">Este campo é obrigatório.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label for="servFormacao">Formação *</label>
+                                    <input type="text" id="servFormacao" required placeholder="Ex: Licenciatura em Pedagogia">
+                                    <span class="error-msg">Este campo é obrigatório.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label for="servEscolaridade">Escolaridade *</label>
+                                    <select id="servEscolaridade" required>
+                                        <option value="" disabled selected>Selecione...</option>
+                                        <option value="Ensino Médio">Ensino Médio</option>
+                                        <option value="Técnico">Técnico</option>
+                                        <option value="Superior Completo">Superior Completo</option>
+                                        <option value="Especialização / Pós-Graduação">Especialização / Pós-Graduação</option>
+                                        <option value="Mestrado">Mestrado</option>
+                                        <option value="Doutorado">Doutorado</option>
+                                    </select>
+                                    <span class="error-msg">Selecione uma escolaridade.</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-card">
+                            <h3 class="card-title"><i data-lucide="shield-check"></i> Dados do Avaliador</h3>
+                            
+                            <div class="input-group mb-6">
+                                <label>Tipo de Avaliador *</label>
+                                <div class="evaluator-type-grid">
+                                    <input type="radio" name="tipoAvaliador" id="tipo1" value="Servidor sorteado" required>
+                                    <label for="tipo1" class="evaluator-card">
+                                        <i data-lucide="users"></i>
+                                        <span>Servidor Sorteado</span>
+                                    </label>
+                                    
+                                    <input type="radio" name="tipoAvaliador" id="tipo2" value="Chefe imediato">
+                                    <label for="tipo2" class="evaluator-card">
+                                        <i data-lucide="user-check"></i>
+                                        <span>Chefe Imediato</span>
+                                    </label>
+                                    
+                                    <input type="radio" name="tipoAvaliador" id="tipo3" value="Chefe mediato">
+                                    <label for="tipo3" class="evaluator-card">
+                                        <i data-lucide="award"></i>
+                                        <span>Chefe Mediato</span>
+                                    </label>
+                                    
+                                    <input type="radio" name="tipoAvaliador" id="tipo4" value="Servidor avaliado">
+                                    <label for="tipo4" class="evaluator-card">
+                                        <i data-lucide="user-cog"></i>
+                                        <span>Autoavaliação</span>
+                                    </label>
+                                    
+                                    <input type="radio" name="tipoAvaliador" id="tipo5" value="Coordenador Pedagógico">
+                                    <label for="tipo5" class="evaluator-card">
+                                        <i data-lucide="clipboard"></i>
+                                        <span>Coord. Pedagógico</span>
+                                    </label>
+                                    
+                                    <input type="radio" name="tipoAvaliador" id="tipo6" value="Suporte Pedagógico">
+                                    <label for="tipo6" class="evaluator-card">
+                                        <i data-lucide="help-circle"></i>
+                                        <span>Suporte Pedagógico</span>
+                                    </label>
+                                    
+                                    <input type="radio" name="tipoAvaliador" id="tipo7" value="Orientador Pedagógico">
+                                    <label for="tipo7" class="evaluator-card">
+                                        <i data-lucide="compass"></i>
+                                        <span>Orient. Pedagógico</span>
+                                    </label>
+                                </div>
+                                <span class="error-msg radio-error">Selecione uma opção de tipo de avaliador.</span>
+                            </div>
+
+                            <div class="form-grid">
+                                <div class="input-group">
+                                    <label for="avalNome">Nome do Avaliador *</label>
+                                    <input type="text" id="avalNome" required placeholder="Nome completo do avaliador">
+                                    <span class="error-msg">Este campo é obrigatório.</span>
+                                </div>
+                                <div class="input-group">
+                                    <label for="avalMatricula">Matrícula do Avaliador *</label>
+                                    <input type="text" id="avalMatricula" required placeholder="Ex: 54321-0">
+                                    <span class="error-msg">Este campo é obrigatório.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PASSO 2: CRITÉRIOS I -->
+                    <div class="form-step" data-step-content="2">
+                        <div class="step-intro">
+                            <h2>Critérios de Avaliação - Bloco I</h2>
+                            <p>Responda às questões dos critérios abaixo com notas de 1 a 5 ou 0 a 10, conforme especificado.</p>
+                        </div>
+
+                        <!-- RESPONSABILIDADE -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-primary">Bloco A</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="check-square"></i> RESPONSABILIDADE</span>
+                                <span class="badge text-xs">Escala: 1 a 5</span>
+                            </h3>
+                            <p class="card-desc">Avalia o zelo, dedicação e presteza na realização das tarefas inerentes ao cargo.</p>
+                            
+                            <div class="rating-group" data-criterion="RESPONSABILIDADE">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Resolve problemas de aprendizagem dos educandos com autonomia e comprometimento.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5">
+                                        <!-- Buttons generated via JS -->
+                                    </div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Atende adequadamente os educandos, mantendo postura acolhedora e prestativa.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="2">
+                                    <div class="rating-question">
+                                        <span class="q-number">3.</span>
+                                        <p>Realiza reposição de aulas previstas em caso de afastamentos legalmente justificados.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PRODUTIVIDADE -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-teal">Bloco B</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="trending-up"></i> PRODUTIVIDADE</span>
+                                <span class="badge text-xs">Misto (1 a 5 & 0 a 10)</span>
+                            </h3>
+                            <p class="card-desc">Avalia o rendimento e qualidade técnica do trabalho pedagógico executado.</p>
+                            
+                            <div class="rating-group" data-criterion="PRODUTIVIDADE">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Diversifica técnicas e recursos didáticos visando alcançar múltiplos perfis de estudantes. <span class="scale-label">(1 a 5)</span></p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Índice de aproveitamento médio das turmas (nota atribuída com base no desempenho pedagógico global). <span class="scale-label">(0 a 10)</span></p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="10"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ASSIDUIDADE / PONTUALIDADE -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-orange">Bloco C</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="clock"></i> ASSIDUIDADE E PONTUALIDADE</span>
+                                <span class="badge text-xs">Misto (1 a 5 & 0 a 10)</span>
+                            </h3>
+                            <p class="card-desc">Avalia a assiduidade, cumprimento da carga horária e pontualidade na entrega de deveres.</p>
+                            
+                            <div class="rating-group" data-criterion="ASSIDUIDADE / PONTUALIDADE">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Entrega documentação pedagógica (diários de classe, relatórios) em tempo hábil. <span class="scale-label">(1 a 5)</span></p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Cumpre integralmente a jornada de trabalho e horários de entrada/saída. <span class="scale-label">(1 a 5)</span></p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="2">
+                                    <div class="rating-question">
+                                        <span class="q-number">3.</span>
+                                        <p>Assiduidade geral relacionada a ausências injustificadas (Nota atribuída: 10 para zero faltas, reduzindo conforme faltas registradas). <span class="scale-label">(0 a 10)</span></p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="10"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PASSO 3: CRITÉRIOS II -->
+                    <div class="form-step" data-step-content="3">
+                        <div class="step-intro">
+                            <h2>Critérios de Avaliação - Bloco II</h2>
+                            <p>Avalie o engajamento institucional, habilidades interpessoais e qualidade de planejamento pedagógico.</p>
+                        </div>
+
+                        <!-- INTEGRAÇÃO AOS OBJETIVOS INSTITUCIONAIS -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-purple">Bloco D</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="target"></i> INTEGRAÇÃO AOS OBJETIVOS INSTITUCIONAIS</span>
+                                <span class="badge text-xs">Escala: 1 a 5</span>
+                            </h3>
+                            <p class="card-desc">Avalia a colaboração com os propósitos da unidade escolar e diretrizes educacionais.</p>
+                            
+                            <div class="rating-group" data-criterion="INTEGRAÇÃO AOS OBJETIVOS INSTITUCIONAIS">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Participa ativamente na elaboração e execução do Projeto Político Pedagógico (PPP).</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Demonstra compromisso explícito com a formação integral dos educandos.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="2">
+                                    <div class="rating-question">
+                                        <span class="q-number">3.</span>
+                                        <p>Assume atribuições necessárias ao bom funcionamento da escola sem dependência de cobrança contínua.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="3">
+                                    <div class="rating-question">
+                                        <span class="q-number">4.</span>
+                                        <p>Atua cotidianamente em conformidade estrita com os objetivos gerais do PPP.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RELAÇÃO INTERPESSOAL -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-rose">Bloco E</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="smile"></i> RELAÇÃO INTERPESSOAL</span>
+                                <span class="badge text-xs">Escala: 1 a 5</span>
+                            </h3>
+                            <p class="card-desc">Avalia o trato com colegas, alunos, pais de alunos e administração escolar.</p>
+                            
+                            <div class="rating-group" data-criterion="RELAÇÃO INTERPESSOAL">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Colabora espontaneamente com trabalhos, projetos e planejamentos coletivos da equipe.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Atende à comunidade escolar (pais, responsáveis, visitantes) com extrema eficiência e cortesia.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="2">
+                                    <div class="rating-question">
+                                        <span class="q-number">3.</span>
+                                        <p>Mantém relacionamento profissional baseado no respeito mútuo, discrição e cooperação ética.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PLANEJAMENTO -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-amber">Bloco F</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="layers"></i> PLANEJAMENTO</span>
+                                <span class="badge text-xs">Escala: 1 a 5</span>
+                            </h3>
+                            <p class="card-desc">Avalia a capacidade de organização, estruturação e replicação prática das aulas.</p>
+                            
+                            <div class="rating-group" data-criterion="PLANEJAMENTO">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Elabora e executa com rigor técnico o planejamento de curso alinhado às diretrizes.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Aplica efetivamente em sala de aula os conhecimentos obtidos em programas de formação continuada.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="2">
+                                    <div class="rating-question">
+                                        <span class="q-number">3.</span>
+                                        <p>Desenvolve ações de intervenção pedagógica para alunos com dificuldades de aprendizagem detectadas.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="3">
+                                    <div class="rating-question">
+                                        <span class="q-number">4.</span>
+                                        <p>Define com clareza objetiva os objetivos didáticos e as competências curriculares a serem trabalhadas.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PASSO 4: CRITÉRIOS III -->
+                    <div class="form-step" data-step-content="4">
+                        <div class="step-intro">
+                            <h2>Critérios de Avaliação - Bloco III</h2>
+                            <p>Avalie os aspectos de domínio técnico, criatividade pedagógica e disciplina ético-profissional.</p>
+                        </div>
+
+                        <!-- CONHECIMENTO TÉCNICO -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-blue">Bloco G</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="book-open"></i> CONHECIMENTO TÉCNICO</span>
+                                <span class="badge text-xs">Escala: 1 a 5</span>
+                            </h3>
+                            <p class="card-desc">Avalia a proficiência conceitual e capacidade de comunicação docente.</p>
+                            
+                            <div class="rating-group" data-criterion="CONHECIMENTO TÉCNICO">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Domina de forma ampla os conhecimentos conceituais e metodológicos de sua área de atuação.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Desenvolve comunicação oral e escrita clara, objetiva e adequada a alunos e colegas.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="2">
+                                    <div class="rating-question">
+                                        <span class="q-number">3.</span>
+                                        <p>Participa assiduamente de cursos de formação continuada promovidos pelo sistema de ensino.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CRIATIVIDADE E INICIATIVA -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-emerald">Bloco H</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="lightbulb"></i> CRIATIVIDADE E INICIATIVA</span>
+                                <span class="badge text-xs">Escala: 1 a 5</span>
+                            </h3>
+                            <p class="card-desc">Avalia a busca por novas estratégias pedagógicas e proatividade institucional.</p>
+                            
+                            <div class="rating-group" data-criterion="CRIATIVIDADE E INICIATIVA">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Utiliza recursos pedagógicos inovadores e dinâmicos (mídias, laboratórios, jogos pedagógicos).</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Colabora proativamente com ideias construtivas e sugestões viáveis nas reuniões escolares.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="2">
+                                    <div class="rating-question">
+                                        <span class="q-number">3.</span>
+                                        <p>Estimula intensamente o interesse e o protagonismo ativo dos estudantes nas atividades escolares.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="3">
+                                    <div class="rating-question">
+                                        <span class="q-number">4.</span>
+                                        <p>Inova de modo consciente e contínuo sua prática metodológica frente aos desafios de sala.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DISCIPLINA -->
+                        <div class="form-card">
+                            <div class="card-header-badge bg-slate">Bloco I</div>
+                            <h3 class="card-title flex items-center justify-between">
+                                <span><i data-lucide="heart"></i> DISCIPLINA</span>
+                                <span class="badge text-xs">Escala: 1 a 5</span>
+                            </h3>
+                            <p class="card-desc">Avalia a conduta ética, obediência de regulamentos e flexibilidade diante de feedbacks.</p>
+                            
+                            <div class="rating-group" data-criterion="DISCIPLINA">
+                                <div class="rating-item" data-question-idx="0">
+                                    <div class="rating-question">
+                                        <span class="q-number">1.</span>
+                                        <p>Demonstra flexibilidade para aceitar críticas, sugestões e adaptar-se às mudanças pedagógicas.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                                
+                                <div class="rating-item" data-question-idx="1">
+                                    <div class="rating-question">
+                                        <span class="q-number">2.</span>
+                                        <p>Respeita plenamente as normas regimentais da escola e as determinações das instâncias superiores.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+
+                                <div class="rating-item" data-question-idx="2">
+                                    <div class="rating-question">
+                                        <span class="q-number">3.</span>
+                                        <p>Mantém postura estritamente ética, íntegra e imparcial no ambiente de trabalho e com a comunidade.</p>
+                                    </div>
+                                    <div class="rating-buttons" data-scale="5"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PASSO 5: JUSTIFICATIVA E DECLARAÇÃO -->
+                    <div class="form-step" data-step-content="5">
+                        <div class="step-intro">
+                            <h2>Justificativa Técnico-Pedagógica e Plano de Ações</h2>
+                            <p>Registre a justificativa do avaliador fundamentando as pontuações e proponha caminhos de desenvolvimento.</p>
+                        </div>
+
+                        <div class="form-card">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="card-title"><i data-lucide="message-square"></i> Justificativa do Avaliador *</h3>
+                                <span class="badge line-counter" id="justificativaLines">0 / 20 Linhas</span>
+                            </div>
+                            <p class="card-desc">Descreva detalhadamente os motivos que embasam a avaliação de desempenho (Máximo de 20 linhas físicas).</p>
+                            <div class="input-group">
+                                <textarea id="evalJustificativa" rows="8" placeholder="Fundamentação teórica e prática sobre a pontuação do servidor..." required></textarea>
+                                <span class="error-msg">A justificativa é obrigatória (máximo de 20 linhas).</span>
+                            </div>
+                        </div>
+
+                        <div class="form-card">
+                            <h3 class="card-title"><i data-lucide="sparkles"></i> Plano de Melhorias & Desenvolvimento *</h3>
+                            <p class="card-desc">Sugira ações concretas de capacitação, orientação ou mudança prática de rotinas para o servidor.</p>
+                            <div class="input-group">
+                                <textarea id="evalMelhorias" rows="5" placeholder="Indicação de cursos, grupos de estudo, mentorias ou modificações práticas de postura e planejamento..." required></textarea>
+                                <span class="error-msg">Propor sugestões de melhoria é obrigatório.</span>
+                            </div>
+                        </div>
+
+                        <div class="form-card validation-summary-card" id="validationSummaryCard">
+                            <h3 class="card-title text-danger"><i data-lucide="alert-triangle"></i> Critérios Pendentes</h3>
+                            <p class="mb-4">Para concluir a avaliação, todos os critérios devem estar preenchidos. Por favor, revise as pendências abaixo:</p>
+                            <ul class="validation-error-list" id="validationErrorList">
+                                <!-- Erros listados dinamicamente se houver -->
+                            </ul>
+                        </div>
+
+                        <div class="form-card">
+                            <h3 class="card-title"><i data-lucide="signature"></i> Declaração de Veracidade</h3>
+                            <div class="declaration-box">
+                                <p>"Declaro, sob as penas da lei (incluindo falsidade ideológica), que todas as informações prestadas nesta Avaliação de Desempenho dos Servidores da Educação são verdadeiras, completas, precisas e refletem com imparcialidade a conduta funcional do servidor."</p>
+                            </div>
+                            
+                            <div class="declaration-checkbox-wrapper">
+                                <input type="checkbox" id="declaracaoAceite" required>
+                                <label for="declaracaoAceite">Confirmo e assino digitalmente esta declaração de veracidade. *</label>
+                            </div>
+                            <span class="error-msg checkbox-error" id="declaracaoError">É necessário aceitar a declaração de veracidade para concluir.</span>
+                        </div>
+                    </div>
+
+                    <!-- PASSO 6: RESULTADO FINAL & DASHBOARD -->
+                    <div class="form-step" data-step-content="6">
+                        <!-- Conteúdo gerado dinamicamente no dashboard -->
+                        <div id="resultsDashboard"></div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Footer Controls (Oculto na Impressão) -->
+            <footer class="footer-controls no-print" id="footerControls">
+                <button type="button" class="btn btn-secondary" id="btnPrev" style="visibility: hidden;">
+                    <i data-lucide="arrow-left"></i>
+                    Voltar
+                </button>
+                <div class="step-dots" id="stepDots">
+                    <span class="dot active"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                    <span class="dot"></span>
+                </div>
+                <button type="button" class="btn btn-primary" id="btnNext">
+                    Avançar
+                    <i data-lucide="arrow-right"></i>
+                </button>
+            </footer>
+        </main>
+    </div>
+
+    <!-- DOCUMENTO OFICIAL DE IMPRESSÃO (Oculto na tela, visível apenas na impressão via @media print) -->
+    <div class="print-document print-only" id="printDocument">
+        <!-- O cabeçalho e corpo da ficha oficial serão injetados dinamicamente via JS -->
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
